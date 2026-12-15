@@ -1,9 +1,16 @@
+// Клиент AI-эндпоинтов /api/ai.
+
+// Основные части:
+// - Методы.generateStudyPlan/analyzeStats/reviewWork и др. формируют запросы.
+// - getSavedPlans загружает сохранённые планы.
+// - _asMap проверяет, что сервер вернул JSON-объект.
+
 import '../config/api_config.dart';
 import '../models/study_plan.dart';
 import 'api_client.dart';
 
-/// Calls the AI endpoints of the backend. The backend talks to OpenAI, so the
-/// API key never lives in the Flutter app.
+/// Вызывает AI-эндпоинты бэкенда. С OpenAI общается бэкенд, поэтому
+/// ключ API никогда не хранится в Flutter-приложении.
 class AIService {
   final ApiClient _client;
 

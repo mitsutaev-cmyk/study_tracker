@@ -1,3 +1,10 @@
+// Единый HTTP-клиент для всего приложения.
+
+// Основные части:
+// - ApiException превращает ошибки сервера в понятное сообщение.
+// - get/post/patch/delete — тонкие обёртки над http с JWT и JSON body.
+// - _send обрабатывает таймауты, сетевые ошибки, decode JSON и 401-callback.
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -5,7 +12,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
 
-/// Error with a user-readable message.
+/// Ошибка с понятным пользователю сообщением.
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -18,16 +25,16 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Thin wrapper around `http` shared by all services:
-/// JSON encoding, auth header, timeouts and error mapping in one place.
+/// Тонкая обёртка над `http`, общая для всех сервисов:
+/// Кодирование JSON, заголовок авторизации, таймауты и обработка ошибок в одном месте.
 class ApiClient {
   final http.Client _http;
 
-  /// Token of the signed-in user. Set by [AuthProvider] on login/logout so
-  /// services don't have to pass it around on every call.
+  /// Токен вошедшего пользователя. Устанавливается [AuthProvider] при входе/выходе, чтобы
+  /// сервисам не передавать его в каждом запросе.
   String? token;
 
-  /// Called when the backend rejects the token (401), so the app can sign out.
+  /// Вызывается, когда бэкенд отклоняет токен (401), чтобы приложение выполнило выход.
   void Function()? onUnauthorized;
 
   ApiClient({http.Client? httpClient}) : _http = httpClient ?? http.Client();
@@ -62,8 +69,19 @@ class ApiClient {
         timeout,
       );
 
-  Future<dynamic> delete(String path, {Duration? timeout}) =>
-      _send(() => _http.delete(_uri(path), headers: _headers()), timeout);
+  Future<dynamic> delete(
+    String path, {
+    Object? body,
+    Duration? timeout,
+  }) =>
+      _send(
+        () => _http.delete(
+          _uri(path),
+          headers: _headers(),
+          body: body == null ? null : jsonEncode(body),
+        ),
+        timeout,
+      );
 
   Future<dynamic> patch(
     String path, {

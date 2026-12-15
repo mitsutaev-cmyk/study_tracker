@@ -1,3 +1,10 @@
+// Каркас авторизованной части приложения.
+
+// Основные части:
+// - NavigationBar переключает пять разделов через IndexedStack.
+// - Drawer содержит навигацию, AI-экраны, смену пароля и выход.
+// - _refresh обновляет все провайдеры; _logout сбрасывает данные перед выходом.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +13,7 @@ import '../../providers/calendar_provider.dart';
 import '../../providers/motivation_provider.dart';
 import '../../providers/study_provider.dart';
 import '../../widgets/change_password_dialog.dart';
+import '../../widgets/user_avatar.dart';
 import '../calendar/calendar_screen.dart';
 import '../profile/profile_screen.dart';
 import '../stats/statistics_screen.dart';
@@ -141,13 +149,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  CircleAvatar(
+                  UserAvatar(
+                    avatar: auth.user?.avatar ?? '🎓',
                     radius: 26,
-                    backgroundColor: scheme.primary,
-                    child: Text(
-                      auth.user?.avatar ?? '🎓',
-                      style: const TextStyle(fontSize: 24),
-                    ),
                   ),
                   const SizedBox(height: 10),
                   Text(

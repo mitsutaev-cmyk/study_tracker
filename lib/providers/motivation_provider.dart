@@ -1,3 +1,9 @@
+// Загрузка и сброс мотивационных данных.
+
+// Основные части:
+// - data хранит Motivation, loading и error — состояние для экранов профиля и мотивации.
+// - load вызывает ApiService.getMotivation, reset очищает данные при выходе.
+
 import 'package:flutter/foundation.dart';
 
 import '../models/motivation.dart';

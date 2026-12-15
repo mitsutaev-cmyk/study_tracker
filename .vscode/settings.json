@@ -1,3 +1,28 @@
 {
-    "python.terminal.useEnvFile": true
+  "python.terminal.useEnvFile": true,
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/.dart_tool": true,
+    "**/build": true,
+    "**/.gradle": true,
+    "**/Pods": true,
+    "**/.symlinks": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.dart_tool": true,
+    "**/build": true,
+    "**/.gradle": true,
+    "**/Pods": true,
+    "**/.symlinks": true,
+    "**/*.lock": true
+  },
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.dart_tool/**": true,
+    "**/build/**": true,
+    "**/.gradle/**": true,
+    "**/Pods/**": true
+  },
+  "typescript.tsserver.experimental.enableProjectDiagnostics": false
 }

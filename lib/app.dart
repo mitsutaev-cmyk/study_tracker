@@ -1,3 +1,10 @@
+// Корневой UI: MaterialApp, светлая/тёмная тема, маршруты и splash.
+
+// Основные части:
+// - StudyTrackerApp читает AuthProvider и строит тему из accentColor и themeMode.
+// - _buildTheme создаёт ThemeData Material 3 с общими стилями карточек и полей.
+// - SplashScreen показывается, пока AuthProvider восстанавливает сессию.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

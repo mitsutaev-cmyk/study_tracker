@@ -1,3 +1,11 @@
+// Состояние предметов, занятий, активного таймера и статистики.
+
+// Основные части:
+// - refreshAll параллельно обновляет все блоки данных.
+// - loadSubjects, loadSessions, loadActiveSession, loadStatistics — отдельные запросы.
+// - Методы старта/завершения/отмены занятия делегируют в ApiService.
+// - reset очищает состояние при смене аккаунта.
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -27,8 +35,8 @@ class StudyProvider extends ChangeNotifier {
 
   Timer? _ticker;
 
-  /// Ticks once per second while a session is running. Kept separate from
-  /// [notifyListeners] so only the timer widgets rebuild.
+  /// Тикает раз в секунду во время занятия. Отделён от
+  /// [notifyListeners], чтобы перестраивались только виджеты таймера.
   final ValueNotifier<Duration> elapsed = ValueNotifier(Duration.zero);
 
   List<Subject> get subjects => _subjects;
@@ -110,8 +118,8 @@ class StudyProvider extends ChangeNotifier {
       final active = await _api.getActiveSession();
       _setActiveSession(active);
     } on ApiException {
-      // Keep the known session on a transient network error: the backend will
-      // reject a second start with 409 and we resync then.
+      // При временной ошибке сети оставляем известную сессию: бэкенд
+      // отклонит повторный старт кодом 409, и тогда мы синхронизируемся.
     }
   }
 
@@ -127,13 +135,13 @@ class StudyProvider extends ChangeNotifier {
       loadSubjects(),
       loadSessions(),
       loadStatistics(),
-      // Deleting a subject also deletes its sessions, including the active one.
+      // Удаление предмета также удаляет его занятия, включая активное.
       loadActiveSession(),
     ]);
   }
 
-  /// Starts a session and throws [ApiException] when the backend refuses
-  /// (e.g. another session is already running).
+  /// Запускает занятие и выбрасывает [ApiException], если бэкенд отказывает
+  /// (например, уже идёт другое занятие).
   Future<void> startSession(int subjectId) async {
     try {
       final session = await _api.startSession(subjectId);

@@ -1,3 +1,9 @@
+// Экран персональных AI-рекомендаций.
+
+// Основные части:
+// - _load запрашивает /api/ai/recommendations.
+// - build показывает состояние загрузки, ошибку с повтором или результат через AiResultView.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

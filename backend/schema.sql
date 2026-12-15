@@ -1,5 +1,5 @@
--- Study Tracker database schema
--- Usage: psql -U postgres -d study_tracker -f schema.sql
+-- Схема базы данных Study Tracker
+-- Использование: psql -U postgres -d study_tracker -f schema.sql
 
 CREATE TABLE IF NOT EXISTS users (
   id          SERIAL PRIMARY KEY,
@@ -10,13 +10,16 @@ CREATE TABLE IF NOT EXISTS users (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Profile customisation. Separate statements keep the file idempotent for
--- databases created before these columns existed.
+-- Настройки профиля. Отдельные операторы делают файл идемпотентным для
+-- баз, созданных до появления этих колонок.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar VARCHAR(16) NOT NULL DEFAULT '🎓';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS bio VARCHAR(500) NOT NULL DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_goal_minutes INTEGER NOT NULL DEFAULT 60;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS accent_color VARCHAR(7) NOT NULL DEFAULT '#4F46E5';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS theme_mode VARCHAR(10) NOT NULL DEFAULT 'system';
+
+-- Загруженные аватары хранятся как пути /uploads/<file> вместо короткого эмодзи.
+ALTER TABLE users ALTER COLUMN avatar TYPE VARCHAR(512);
 
 CREATE TABLE IF NOT EXISTS subjects (
   id          SERIAL PRIMARY KEY,
@@ -53,7 +56,7 @@ CREATE TABLE IF NOT EXISTS work_reviews (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Planner: what the user wants to do and by which day.
+-- Планировщик: что пользователь хочет сделать и к какому дню.
 CREATE TABLE IF NOT EXISTS tasks (
   id           SERIAL PRIMARY KEY,
   user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -70,6 +73,6 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user ON study_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_subject ON study_sessions(subject_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_user_date ON tasks(user_id, due_date);
 
--- A user can have only one running session at a time.
+-- У пользователя может быть только одно активное занятие одновременно.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_one_active
   ON study_sessions(user_id) WHERE end_time IS NULL;

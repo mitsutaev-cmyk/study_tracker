@@ -1,3 +1,10 @@
+// Модели мотивации: Achievement и агрегированные данные Motivation.
+
+// Основные части:
+// - Achievement хранит прогресс; ratio возвращает долю выполнения от 0 до 1.
+// - Motivation хранит серию, уровень, цель дня и достижения; unlockedCount считает открытые.
+// - fromJson безопасно парсит ответ /api/motivation.
+
 import 'subject.dart';
 
 class Achievement {

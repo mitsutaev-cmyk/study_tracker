@@ -1,7 +1,12 @@
+/**
+ * Создаёт pg.Pool для PostgreSQL.
+ * BIGINT и NUMERIC приводятся к JS-числам; ошибки пула логируются.
+ */
+
 require('./env');
 const { Pool, types } = require('pg');
 
-// Return BIGINT (COUNT/SUM results) and NUMERIC as JS numbers instead of strings.
+// Возвращать BIGINT (результаты COUNT/SUM) и NUMERIC как JS-числа, а не строки.
 types.setTypeParser(20, (val) => parseInt(val, 10));
 types.setTypeParser(1700, (val) => parseFloat(val));
 

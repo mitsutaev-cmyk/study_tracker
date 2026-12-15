@@ -1,11 +1,17 @@
+// Диалог смены пароля.
+
+// Основные части:
+// - Три поля: текущий пароль, новый и подтверждение.
+// - _submit вызывает AuthService.changePassword и показывает ошибки API.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 
-/// Dialog used from both the drawer and the profile screen.
-/// Pops with `true` when the password was changed.
+/// Диалог, используемый и в drawer, и на экране профиля.
+/// Возвращает `true`, если пароль был изменён.
 class ChangePasswordDialog extends StatefulWidget {
   const ChangePasswordDialog({super.key});
 
@@ -45,6 +51,8 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
+    } catch (error) {
+      if (mounted) setState(() => _error = 'Не удалось сменить пароль: $error');
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

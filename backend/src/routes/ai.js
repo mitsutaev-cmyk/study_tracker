@@ -1,3 +1,8 @@
+/**
+ * AI-эндпоинты: study-plan, analyze-stats, review-work, quote, resources, recommendations.
+ * handleError мапит ошибки AI в 503/504/500, text ограничивает длину полей.
+ */
+
 const express = require('express');
 const { authenticateToken } = require('../middleware/auth');
 const aiService = require('../services/aiService');
@@ -19,7 +24,7 @@ const handleError = (res, err, message) => {
   res.status(500).json({ error: message });
 };
 
-// Trims strings and limits their length so a huge prompt can't be sent to the model.
+// Обрезает строки и ограничивает длину, чтобы огромный промпт не попал к модели.
 const text = (value, maxLength) =>
   typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 

@@ -1,3 +1,9 @@
+// Юнит-тесты парсинга моделей.
+
+// Основные части:
+// - Проверяют User, Subject, StudySession, Statistics, Task и Motivation.
+// - Отдельно проверяются значения по умолчанию и copyWith.
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_app/models/motivation.dart';

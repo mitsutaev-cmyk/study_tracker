@@ -1,3 +1,8 @@
+/**
+ * Эндпоинты /api/sessions.
+ * Список занятий, активная сессия, старт, завершение с начислением монет и отмена.
+ */
+
 const express = require('express');
 const { body, param, query } = require('express-validator');
 const { authenticateToken } = require('../middleware/auth');
@@ -8,10 +13,10 @@ const router = express.Router();
 
 router.use(authenticateToken);
 
-// 1 coin per full minute of study
+// 1 монета за каждую полную минуту занятия
 const COINS_PER_MINUTE = 1;
 
-// List sessions
+// Список занятий
 router.get('/',
   query('limit').optional().isInt({ min: 1, max: 200 }),
   validate,
@@ -34,7 +39,7 @@ router.get('/',
   }
 );
 
-// Currently running session (if any)
+// Текущее активное занятие (если есть)
 router.get('/active', async (req, res) => {
   try {
     const result = await pool.query(`
@@ -52,7 +57,7 @@ router.get('/active', async (req, res) => {
   }
 });
 
-// Start session
+// Начало занятия
 router.post('/start',
   body('subjectId').isInt({ min: 1 }).withMessage('subjectId обязателен').toInt(),
   validate,
@@ -60,7 +65,7 @@ router.post('/start',
     try {
       const { subjectId } = req.body;
 
-      // Subject must belong to the current user
+      // Предмет должен принадлежать текущему пользователю
       const subject = await pool.query(
         'SELECT id FROM subjects WHERE id = $1 AND user_id = $2',
         [subjectId, req.userId]
@@ -73,7 +78,7 @@ router.post('/start',
       );
       res.status(201).json({ session: result.rows[0] });
     } catch (err) {
-      // Partial unique index guarantees a single active session per user
+      // Частичный уникальный индекс гарантирует одно активное занятие на пользователя
       if (err.code === '23505') {
         return res.status(409).json({ error: 'У вас уже есть активное занятие' });
       }
@@ -83,7 +88,7 @@ router.post('/start',
   }
 );
 
-// Cancel (discard) an active session without earning coins
+// Отмена активного занятия без начисления монет
 router.delete('/:id',
   param('id').isInt({ min: 1 }).withMessage('Некорректный id').toInt(),
   validate,
@@ -104,7 +109,7 @@ router.delete('/:id',
   }
 );
 
-// End session
+// Завершение занятия
 router.post('/end/:id',
   param('id').isInt({ min: 1 }).withMessage('Некорректный id').toInt(),
   validate,

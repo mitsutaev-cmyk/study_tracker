@@ -1,3 +1,10 @@
+// API аккаунта и профиля.
+
+// Основные части:
+// - login, register, me, logout и change-password работают с сессией.
+// - updateProfile, updateEmail и uploadAvatar меняют данные профиля.
+// - deleteAccount удаляет аккаунт; _parseAuth и _parseUser проверяют ответы.
+
 import '../models/user.dart';
 import 'api_client.dart';
 
@@ -28,17 +35,14 @@ class AuthService {
 
   Future<User> me() async {
     final data = await _client.get('/auth/me');
-    if (data is! Map || data['user'] is! Map<String, dynamic>) {
-      throw const ApiException('Некорректный ответ сервера');
-    }
-    return User.fromJson(data['user'] as Map<String, dynamic>);
+    return _parseUser(data);
   }
 
   Future<void> logout() async {
     try {
       await _client.post('/auth/logout');
     } on ApiException {
-      // The token is stateless; local sign-out must work even without network.
+      // Токен не хранит состояние на сервере: локальный выход должен работать даже без сети.
     }
   }
 
@@ -49,7 +53,7 @@ class AuthService {
     );
   }
 
-  /// Updates only the fields that are passed in.
+  /// Обновляет только переданные поля.
   Future<User> updateProfile({
     String? name,
     String? bio,
@@ -69,6 +73,37 @@ class AuthService {
         'theme_mode': ?themeMode,
       },
     );
+    return _parseUser(data);
+  }
+
+  /// Меняет email для входа после проверки текущего пароля на сервере.
+  Future<User> updateEmail(String email, String password) async {
+    final data = await _client.patch(
+      '/auth/email',
+      body: {'new_email': email.trim(), 'password': password},
+    );
+    return _parseUser(data);
+  }
+
+  /// Загружает аватар в формате `data:<mime>;base64,...` и возвращает обновлённого пользователя.
+  Future<User> uploadAvatar(String dataUrl) async {
+    final data = await _client.post(
+      '/auth/avatar',
+      body: {'avatar': dataUrl},
+      timeout: const Duration(seconds: 60),
+    );
+    return _parseUser(data);
+  }
+
+  /// Безвозвратно удаляет аккаунт после проверки пароля.
+  Future<void> deleteAccount(String password) async {
+    await _client.delete(
+      '/auth/account',
+      body: {'password': password},
+    );
+  }
+
+  User _parseUser(dynamic data) {
     if (data is! Map || data['user'] is! Map<String, dynamic>) {
       throw const ApiException('Некорректный ответ сервера');
     }

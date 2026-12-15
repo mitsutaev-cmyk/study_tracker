@@ -1,9 +1,15 @@
+/**
+ * Интеграция с OpenAI.
+ * Ленивый клиент не падает без ключа, parseJson достаёт JSON из ответа.
+ * Методы класса соответствуют экранам AI в приложении.
+ */
+
 const { OpenAI } = require('openai');
 
 let client = null;
 
-// Lazy init: `new OpenAI()` throws without an API key, which used to crash the
-// whole server on startup even if AI features were never used.
+// Ленивая инициализация: `new OpenAI()` без ключа выбрасывает ошибку, из-за чего
+// весь сервер падал при старте, даже если AI никогда не использовался.
 function getClient() {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey || apiKey.startsWith('sk-your')) {
@@ -15,7 +21,7 @@ function getClient() {
   return client;
 }
 
-// Extracts the first JSON object from the model answer.
+// Достаёт первый JSON-объект из ответа модели.
 function parseJson(content) {
   const match = (content || '').match(/\{[\s\S]*\}/);
   if (!match) throw new Error('AI response does not contain JSON');

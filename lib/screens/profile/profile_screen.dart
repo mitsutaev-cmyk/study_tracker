@@ -1,13 +1,28 @@
+// Экран профиля и управления аккаунтом.
+
+// Основные части:
+// - Локальные поля формы синхронизируются с AuthProvider, но не перезаписывают редактируемый текст.
+// - _save отправляет PATCH /auth/profile; _uploadAvatar загружает фото как data URL.
+// - _changeEmail, _changePassword, _deleteAccount и _logout работают с аккаунтом.
+// - _MotivationSummary, _MiniChip и _SelectableEmoji — вспомогательные UI-блоки.
+
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/motivation.dart';
+import '../../models/user.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/motivation_provider.dart';
 import '../../services/api_client.dart';
 import '../../utils/profile_options.dart';
+import '../../widgets/change_email_dialog.dart';
 import '../../widgets/change_password_dialog.dart';
 import '../../widgets/common.dart';
+import '../../widgets/delete_account_dialog.dart';
+import '../../widgets/user_avatar.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool embedded;
@@ -28,37 +43,78 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _themeMode = 'system';
   double _dailyGoal = 60;
 
+  late final AuthProvider _auth;
+
   bool _dirty = false;
   bool _saving = false;
+  bool _uploading = false;
+  bool _deleting = false;
   String? _error;
+  String? _avatarError;
+  String? _accountError;
 
   @override
   void initState() {
     super.initState();
+    _auth = context.read<AuthProvider>();
     _fillFromUser();
+    _auth.addListener(_onAuthChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<MotivationProvider>().load();
-      _fillFromUser();
+      _fillFromUser(notify: true);
     });
-  }
-
-  void _fillFromUser() {
-    final user = context.read<AuthProvider>().user;
-    if (user == null) return;
-    _nameController.text = user.name;
-    _bioController.text = user.bio;
-    _avatar = user.avatar;
-    _accentColor = user.accentColor;
-    _themeMode = user.themeMode;
-    _dailyGoal = user.dailyGoalMinutes.toDouble();
   }
 
   @override
   void dispose() {
+    _auth.removeListener(_onAuthChanged);
     _nameController.dispose();
     _bioController.dispose();
     super.dispose();
+  }
+
+  void _onAuthChanged() {
+    // Не перезаписываем текст, который пользователь сейчас редактирует.
+    if (!mounted || _dirty || _saving) return;
+    final user = _auth.user;
+    if (user == null) return;
+    _applyUser(user);
+  }
+
+  void _fillFromUser({bool notify = false}) {
+    final user = _auth.user;
+    if (user == null) return;
+    _applyUser(user, notify: notify);
+  }
+
+  void _applyUser(User user, {bool notify = true}) {
+    var changed = false;
+    if (_nameController.text != user.name) {
+      _nameController.text = user.name;
+      changed = true;
+    }
+    if (_bioController.text != user.bio) {
+      _bioController.text = user.bio;
+      changed = true;
+    }
+    if (_avatar != user.avatar) {
+      _avatar = user.avatar;
+      changed = true;
+    }
+    if (_accentColor != user.accentColor) {
+      _accentColor = user.accentColor;
+      changed = true;
+    }
+    if (_themeMode != user.themeMode) {
+      _themeMode = user.themeMode;
+      changed = true;
+    }
+    if (_dailyGoal != user.dailyGoalMinutes.toDouble()) {
+      _dailyGoal = user.dailyGoalMinutes.toDouble();
+      changed = true;
+    }
+    if (notify && changed && mounted) setState(() {});
   }
 
   void _markDirty() {
@@ -75,15 +131,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     try {
-      await context.read<AuthProvider>().updateProfile(
-            name: _nameController.text,
-            bio: _bioController.text,
-            avatar: _avatar,
-            dailyGoalMinutes: _dailyGoal.round(),
-            accentColor: _accentColor,
-            themeMode: _themeMode,
-          );
+      await _auth.updateProfile(
+        name: _nameController.text,
+        bio: _bioController.text,
+        avatar: _avatar,
+        dailyGoalMinutes: _dailyGoal.round(),
+        accentColor: _accentColor,
+        themeMode: _themeMode,
+      );
       if (!mounted) return;
+      _fillFromUser();
       setState(() => _dirty = false);
       context.read<MotivationProvider>().load();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -92,6 +149,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _error = error.message);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = 'Не удалось сохранить профиль: $error');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -106,6 +166,100 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Пароль изменён')),
       );
+    }
+  }
+
+  Future<void> _changeEmail() async {
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => ChangeEmailDialog(
+        currentEmail: _auth.user?.email ?? '',
+      ),
+    );
+    if (changed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Email изменён')),
+      );
+    }
+  }
+
+  String _mimeForAvatar(String path) {
+    final ext = path.contains('.') ? path.split('.').last.toLowerCase() : '';
+    return switch (ext) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'gif' => 'image/gif',
+      _ => 'image/jpeg',
+    };
+  }
+
+  Future<void> _uploadAvatar() async {
+    final XFile? file;
+    try {
+      file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+        maxWidth: 800,
+        maxHeight: 800,
+      );
+    } catch (error) {
+      if (mounted) setState(() => _avatarError = 'Не удалось выбрать фото: $error');
+      return;
+    }
+    if (file == null) return;
+
+    final bytes = await file.readAsBytes();
+    if (bytes.length > 2 * 1024 * 1024) {
+      if (mounted) {
+        setState(() => _avatarError = 'Выберите изображение меньше 2 МБ');
+      }
+      return;
+    }
+
+    setState(() {
+      _uploading = true;
+      _avatarError = null;
+    });
+
+    try {
+      final dataUrl =
+          'data:${_mimeForAvatar(file.path)};base64,${base64Encode(bytes)}';
+      await _auth.uploadAvatar(dataUrl);
+      if (!mounted) return;
+      setState(() => _avatar = _auth.user?.avatar ?? _avatar);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Аватар обновлён')),
+      );
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _avatarError = error.message);
+    } catch (error) {
+      if (mounted) setState(() => _avatarError = 'Не удалось загрузить фото: $error');
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    final password = await showDialog<String>(
+      context: context,
+      builder: (_) => const DeleteAccountDialog(),
+    );
+    if (password == null || !mounted) return;
+
+    setState(() {
+      _deleting = true;
+      _accountError = null;
+    });
+
+    try {
+      await _auth.deleteAccount(password);
+      // AuthProvider очищает сессию, поэтому приложение переходит на экран входа.
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _accountError = error.message);
+    } catch (error) {
+      if (mounted) setState(() => _accountError = 'Не удалось удалить аккаунт: $error');
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
@@ -150,14 +304,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 32,
-                    backgroundColor: theme.colorScheme.primary,
-                    child: Text(
-                      _avatar,
-                      style: const TextStyle(fontSize: 30),
-                    ),
-                  ),
+                  UserAvatar(avatar: _avatar, radius: 32),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -214,14 +361,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   TextFormField(
                     controller: _nameController,
                     textCapitalization: TextCapitalization.words,
+                    maxLength: 255,
                     decoration: const InputDecoration(
                       labelText: 'Имя',
                       prefixIcon: Icon(Icons.person_outline),
                     ),
-                    validator: (value) =>
-                        (value == null || value.trim().isEmpty)
-                            ? 'Введите имя'
-                            : null,
+                    validator: (value) {
+                      final name = value?.trim() ?? '';
+                      if (name.isEmpty) return 'Введите имя';
+                      if (name.length > 255) return 'Не больше 255 символов';
+                      return null;
+                    },
                     onChanged: (_) => _markDirty(),
                   ),
                   const SizedBox(height: 14),
@@ -257,6 +407,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Или загрузите своё фото',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _uploading ? null : _uploadAvatar,
+                        icon: _uploading
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.upload_outlined),
+                        label: Text(
+                          _uploading ? 'Загружаем...' : 'Загрузить фото',
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_avatarError != null) ...[
+                    const SizedBox(height: 8),
+                    InlineError(message: _avatarError!),
+                  ],
                   const SizedBox(height: 20),
                   Row(
                     children: [
@@ -377,7 +555,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     padding: EdgeInsets.all(12),
                     child: Center(child: CircularProgressIndicator()),
                   )
-                : _MotivationSummary(data: motivation.data),
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _MotivationSummary(data: motivation.data),
+                      if (motivation.error != null) ...[
+                        const SizedBox(height: 12),
+                        InlineError(message: motivation.error!),
+                      ],
+                    ],
+                  ),
           ),
           const SizedBox(height: 16),
           SectionCard(
@@ -386,10 +573,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.mail_outline),
+                  title: const Text('Изменить email'),
+                  subtitle: Text(_auth.user?.email ?? ''),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _changeEmail,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.password),
                   title: const Text('Сменить пароль'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _changePassword,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.delete_forever,
+                    color: theme.colorScheme.error,
+                  ),
+                  title: Text(
+                    'Удалить аккаунт',
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                  trailing: _deleting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_right),
+                  onTap: _deleting ? null : _deleteAccount,
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -404,6 +620,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   onTap: _logout,
                 ),
+                if (_accountError != null) ...[
+                  const SizedBox(height: 12),
+                  InlineError(message: _accountError!),
+                ],
               ],
             ),
           ),

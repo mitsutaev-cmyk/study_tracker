@@ -1,3 +1,10 @@
+// Модель задачи календаря.
+
+// Основные части:
+// - Task хранит дату, заметки и флаг выполнения.
+// - Парсинг даты без компоненты времени не даёт сместиться календарному дню.
+// - copyWith используется для отметки выполнения и редактирования.
+
 import 'subject.dart';
 
 class Task {
@@ -38,7 +45,7 @@ class Task {
       );
 }
 
-/// Parses "YYYY-MM-DD" (or an ISO timestamp) into a local date without time.
+/// Парсит "YYYY-MM-DD" (или ISO-метку времени) в локальную дату без времени.
 DateTime? parseDateOnly(dynamic value) {
   if (value == null) return null;
   final text = value.toString();
@@ -55,6 +62,6 @@ DateTime? parseDateOnly(dynamic value) {
   return DateTime(year, month, day);
 }
 
-/// Drops the time part so two dates on the same day compare equal.
+/// Отбрасывает время, чтобы даты одного дня сравнивались как равные.
 DateTime dateOnly(DateTime value) =>
     DateTime(value.year, value.month, value.day);

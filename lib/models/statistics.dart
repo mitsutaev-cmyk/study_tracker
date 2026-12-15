@@ -1,3 +1,10 @@
+// Модели статистики: SubjectStat, DailyStat и сводка Statistics.
+
+// Основные части:
+// - SubjectStat — время и число занятий по предмету.
+// - DailyStat — секунды обучения за конкретную дату.
+// - Statistics хранит сводку и списки; maxDailySeconds нужен для шкалы графика.
+
 import 'subject.dart';
 
 class SubjectStat {

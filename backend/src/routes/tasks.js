@@ -1,3 +1,8 @@
+/**
+ * Эндпоинты /api/tasks.
+ * CRUD задач с фильтрацией по диапазону дат и отметкой выполнения.
+ */
+
 const express = require('express');
 const { body, param, query } = require('express-validator');
 const { authenticateToken } = require('../middleware/auth');
@@ -8,15 +13,15 @@ const router = express.Router();
 
 router.use(authenticateToken);
 
-// `to_char` keeps DATE values as plain strings, so no timezone shift can move
-// a task to the previous day when it is serialised to JSON.
+// `to_char` оставляет DATE обычными строками, поэтому сдвиг часового пояса не может
+// перенести задачу на предыдущий день при сериализации в JSON.
 const TASK_COLUMNS =
   "id, title, notes, to_char(due_date, 'YYYY-MM-DD') AS due_date, " +
   'completed, completed_at, created_at';
 
 const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '');
 
-// Tasks for a date range (defaults to the current month)
+// Задачи за период (по умолчанию — текущий месяц)
 router.get('/',
   query('from').optional().custom(isDate).withMessage('Некорректная дата начала'),
   query('to').optional().custom(isDate).withMessage('Некорректная дата конца'),
@@ -43,7 +48,7 @@ router.get('/',
   }
 );
 
-// Create task
+// Создание задачи
 router.post('/',
   body('title').trim().notEmpty().withMessage('Введите задачу')
     .isLength({ max: 255 }),
@@ -67,7 +72,7 @@ router.post('/',
   }
 );
 
-// Update task (title, notes, due date, completion)
+// Обновление задачи (название, заметки, срок, выполнение)
 router.patch('/:id',
   param('id').isInt({ min: 1 }).withMessage('Некорректный id').toInt(),
   body('title').optional().trim().notEmpty().withMessage('Введите задачу')
@@ -116,7 +121,7 @@ router.patch('/:id',
   }
 );
 
-// Delete task
+// Удаление задачи
 router.delete('/:id',
   param('id').isInt({ min: 1 }).withMessage('Некорректный id').toInt(),
   validate,

@@ -1,10 +1,15 @@
+/**
+ * Эндпоинт /api/statistics.
+ * Возвращает сводку и ряд за 7 дней для графика.
+ */
+
 const express = require('express');
 const { authenticateToken } = require('../middleware/auth');
 const pool = require('../config/db');
 
 const router = express.Router();
 
-// Get stats by subject
+// Статистика по предметам
 router.get('/', authenticateToken, async (req, res) => {
   try {
     const [bySubject, totals, daily] = await Promise.all([

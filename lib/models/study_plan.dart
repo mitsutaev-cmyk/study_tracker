@@ -1,3 +1,9 @@
+// Модель сохранённого AI-плана из /api/ai/study-plans.
+
+// Основные части:
+// - SavedStudyPlan хранит id, предмет, цель, JSONB плана и дату создания.
+// - fromJson безопасно приводить поля, пришедшие от PostgreSQL.
+
 import 'subject.dart';
 
 class SavedStudyPlan {

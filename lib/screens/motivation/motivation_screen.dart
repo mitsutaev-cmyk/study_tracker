@@ -1,3 +1,10 @@
+// Экран мотивации: уровень, серия и достижения.
+
+// Основные части:
+// - initState загружает MotivationProvider.
+// - build показывает прогресс уровня, карточку серии и список Achievement.
+// - InlineError с onRetry позволяет повторить неудачную загрузку.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

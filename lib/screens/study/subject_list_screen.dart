@@ -1,3 +1,10 @@
+// Экран списка предметов.
+
+// Основные части:
+// - _addSubject создаёт предмет с цветом.
+// - _startSession открывает таймер для выбранного предмета.
+// - _deleteSubject удаляет предмет и связанные занятия на сервере.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

@@ -1,3 +1,8 @@
+/**
+ * Промежуточный обработчик JWT.
+ * Проверяет заголовок Bearer и кладет userId из токена в req.
+ */
+
 const jwt = require('jsonwebtoken');
 
 const authenticateToken = (req, res, next) => {
@@ -9,7 +14,7 @@ const authenticateToken = (req, res, next) => {
   }
 
   jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
-    // 401 so the client knows it must log in again
+    // 401, чтобы клиент знал: нужно войти снова
     if (err) return res.status(401).json({ error: 'Invalid or expired token' });
     req.userId = decoded.userId;
     next();

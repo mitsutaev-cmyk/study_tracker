@@ -1,3 +1,10 @@
+// Экран учебного плана: генерация и список сохранённых планов.
+
+// Основные части:
+// - Форма собирает цель, предмет, уровень и дедлайн.
+// - _generate создаёт план через AIService и обновляет список.
+// - _loadSavedPlans загружает сохранённые планы из API.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

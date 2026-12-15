@@ -1,3 +1,10 @@
+// Экран регистрации нового аккаунта.
+
+// Основные части:
+// - Форма проверяет email, имя и пароль.
+// - _submit вызывает AuthProvider.register и обрабатывает ошибки сервера.
+// - После успеха AuthProvider открывает главный экран через смену isAuthenticated.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

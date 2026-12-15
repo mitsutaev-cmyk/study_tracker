@@ -1,3 +1,9 @@
+// Экран проверки учебной работы AI.
+
+// Основные части:
+// - Форма выбирает тип работы, предмет, уровень и текст.
+// - _submit отправляет запрос и показывает отзыв через AiResultView.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

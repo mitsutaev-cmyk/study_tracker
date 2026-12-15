@@ -1,3 +1,10 @@
+// Экран входа в аккаунт.
+
+// Основные части:
+// - Форма проверяет email и пароль до запроса.
+// - _submit вызывает AuthProvider.login и показывает errorMessage провайдера.
+// - Ссылка ведёт на экран регистрации.
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';

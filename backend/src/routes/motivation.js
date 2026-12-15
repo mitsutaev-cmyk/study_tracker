@@ -1,3 +1,8 @@
+/**
+ * Эндпоинт /api/motivation.
+ * Считает серию дней, уровень, цель дня и достижения пользователя.
+ */
+
 const express = require('express');
 const { authenticateToken } = require('../middleware/auth');
 const pool = require('../config/db');
@@ -20,7 +25,7 @@ const LEVEL_TITLES = [
   'Легенда',
 ];
 
-// Longest run of consecutive days inside a sorted (descending) list of dates.
+// Самая длинная серия последовательных дней в отсортированном (по убыванию) списке дат.
 function longestStreak(days) {
   if (days.length === 0) return 0;
 
@@ -42,8 +47,8 @@ function longestStreak(days) {
   return best;
 }
 
-// Streak that is still alive: counts back from today (or yesterday, so the
-// streak does not break before the user has had a chance to study today).
+// Активная серия: отсчёт от сегодня (или от вчера, чтобы
+// серия не прерывалась до того, как пользователь успел позаниматься сегодня).
 function currentStreak(daySet, todayKey) {
   const cursor = new Date(`${todayKey}T00:00:00Z`);
   const key = (date) => date.toISOString().slice(0, 10);

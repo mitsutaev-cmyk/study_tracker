@@ -1,6 +1,11 @@
+/**
+ * Загружает backend/.env независимо от рабочей директории.
+ * Проверяет наличие JWT_SECRET и завершает процесс без него.
+ */
+
 const path = require('path');
 
-// Load beckend/.env regardless of the current working directory.
+// Загружаем backend/.env независимо от текущей рабочей директории.
 require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
 
 if (!process.env.JWT_SECRET) {

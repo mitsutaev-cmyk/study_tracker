@@ -1,3 +1,8 @@
+/**
+ * Эндпоинты /api/subjects.
+ * Создание, список и удаление предметов текущего пользователя.
+ */
+
 const express = require('express');
 const { body, param } = require('express-validator');
 const { authenticateToken } = require('../middleware/auth');
@@ -8,7 +13,7 @@ const router = express.Router();
 
 router.use(authenticateToken);
 
-// Get all subjects for user (with total studied time)
+// Все предметы пользователя с суммарным временем занятий
 router.get('/', async (req, res) => {
   try {
     const result = await pool.query(`
@@ -27,7 +32,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Create subject
+// Создание предмета
 router.post('/',
   body('name').trim().notEmpty().withMessage('Введите название предмета').isLength({ max: 255 }),
   body('color').optional().matches(/^#[0-9A-Fa-f]{6}$/).withMessage('Цвет должен быть в формате #RRGGBB'),
@@ -47,7 +52,7 @@ router.post('/',
   }
 );
 
-// Delete subject
+// Удаление предмета
 router.delete('/:id',
   param('id').isInt({ min: 1 }).withMessage('Некорректный id').toInt(),
   validate,

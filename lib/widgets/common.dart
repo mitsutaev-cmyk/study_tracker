@@ -1,3 +1,9 @@
+// Общие переиспользуемые UI-виджеты.
+
+// Основные части:
+// - LoadingView, ErrorView и EmptyView — стандартные состояния экранов.
+// - SectionCard и InlineError — карточка секции и компактная ошибка с повтором.
+
 import 'package:flutter/material.dart';
 
 class LoadingView extends StatelessWidget {

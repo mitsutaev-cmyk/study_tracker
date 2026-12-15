@@ -1,3 +1,10 @@
+// Экран статистики обучения.
+
+// Основные части:
+// - Верхние карточки показывают всего/сегодня/за 7 дней и число занятий.
+// - График строится по daily-рядам, список — по предметам.
+// - embedded=true позволяет показывать экран внутри HomeScreen.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -228,8 +235,8 @@ class _WeeklyChart extends StatelessWidget {
   }
 }
 
-/// AI view of the statistics: the backend sends the numbers to the model and
-/// returns strengths, weaknesses and concrete recommendations.
+/// AI-разбор статистики: бэкенд отправляет числа модели,
+/// а та возвращает сильные и слабые стороны и конкретные рекомендации.
 class _AiAnalysisCard extends StatefulWidget {
   const _AiAnalysisCard();
 

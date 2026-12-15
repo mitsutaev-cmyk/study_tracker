@@ -1,3 +1,10 @@
+// Главный экран: приветствие, аватар и ключевые показатели.
+
+// Основные части:
+// - Верхний блок показывает пользователя и ведёт в профиль.
+// - StatTile и график отображают статистику из StudyProvider.
+// - embedded=true используется внутри HomeScreen без собственного Scaffold.
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +16,7 @@ import '../../providers/motivation_provider.dart';
 import '../../providers/study_provider.dart';
 import '../../utils/format.dart';
 import '../../widgets/common.dart';
+import '../../widgets/user_avatar.dart';
 
 class DashboardScreen extends StatefulWidget {
   final bool embedded;
@@ -72,13 +80,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(width: 12),
               GestureDetector(
                 onTap: () => Navigator.pushNamed(context, '/profile'),
-                child: CircleAvatar(
+                child: UserAvatar(
+                  avatar: auth.user?.avatar ?? '🎓',
                   radius: 26,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Text(
-                    auth.user?.avatar ?? '🎓',
-                    style: const TextStyle(fontSize: 24),
-                  ),
                 ),
               ),
             ],

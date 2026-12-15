@@ -1,3 +1,10 @@
+// Утилиты форматирования для UI.
+
+// Основные части:
+// - formatDuration и formatTimer показывают время в удобном виде.
+// - formatDateTime, formatDateShort и weekdayShort работают с датами.
+// - colorFromHex безопасно превращает hex-строку в Color.
+
 import 'package:flutter/material.dart';
 
 /// 0 -> "0 мин", 90 -> "1 мин", 3661 -> "1 ч 1 мин".
@@ -14,7 +21,7 @@ String formatDuration(int seconds) {
   return '$hours ч $restMinutes мин';
 }
 
-/// Stopwatch format: HH:MM:SS.
+/// Формат секундомера: ЧЧ:ММ:СС.
 String formatTimer(Duration duration) {
   final total = duration.isNegative ? 0 : duration.inSeconds;
   final hours = total ~/ 3600;
@@ -45,7 +52,7 @@ String weekdayShort(DateTime date) => _weekdays[date.weekday - 1];
 
 String _pad(int value) => value.toString().padLeft(2, '0');
 
-/// Parses "#RRGGBB" / "#AARRGGBB" and falls back to blue.
+/// Парсит "#RRGGBB" / "#AARRGGBB", при ошибке возвращает синий.
 Color colorFromHex(String? hex) {
   if (hex == null) return Colors.blue;
 
@@ -57,7 +64,7 @@ Color colorFromHex(String? hex) {
   return parsed == null ? Colors.blue : Color(parsed);
 }
 
-/// Very light validation shared by the auth forms.
+/// Простая проверка, общая для форм авторизации.
 String? validateEmail(String? value) {
   final email = value?.trim() ?? '';
   if (email.isEmpty) return 'Введите email';

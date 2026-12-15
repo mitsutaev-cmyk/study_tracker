@@ -1,3 +1,10 @@
+// Экран таймера учебного занятия.
+
+// Основные части:
+// - _initialize выбирает предмет и подтягивает активную сессию.
+// - _start и _finish управляют занятием через StudyProvider.
+// - После завершения показываются длительность и начисленные монеты.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

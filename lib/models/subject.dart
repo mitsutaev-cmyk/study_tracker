@@ -1,3 +1,9 @@
+// Модель предмета с цветом и суммарным временем занятий.
+
+// Основные части:
+// - toInt универсально приводит числа, которые PostgreSQL может вернуть строкой.
+// - Subject.fromJson парсит ответ API, copyWith меняет поля без потери id.
+
 int toInt(dynamic value) {
   if (value is int) return value;
   if (value is num) return value.toInt();

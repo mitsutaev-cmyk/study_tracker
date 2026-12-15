@@ -1,3 +1,9 @@
+// Widget-тесты авторизации.
+
+// Основные части:
+// - Проверяют splash -> login, валидацию формы и переход на регистрацию.
+// - SharedPreferences подменяется mock-значениями, сеть не используется.
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

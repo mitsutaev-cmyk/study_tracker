@@ -1,8 +1,14 @@
+// Рендер произвольного JSON-ответа AI.
+
+// Основные части:
+// - AiResultView рекурсивно обходит map/list и строит карточки.
+// - _entry, _listSection и _scalarRow отвечают за разные типы значений.
+
 import 'package:flutter/material.dart';
 
 import 'common.dart';
 
-/// Renders the JSON returned by the AI endpoints as readable cards.
+/// Показывает JSON от AI-эндпоинтов в виде читаемых карточек.
 class AiResultView extends StatelessWidget {
   final Map<String, dynamic> data;
   final int depth;

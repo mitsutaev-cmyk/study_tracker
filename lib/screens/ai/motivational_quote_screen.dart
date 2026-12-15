@@ -1,3 +1,9 @@
+// Экран генерации мотивационной цитаты.
+
+// Основные части:
+// - Поля цели и предмета задают контекст запроса.
+// - _generate вызывает AIService и отображает результат или ошибку.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

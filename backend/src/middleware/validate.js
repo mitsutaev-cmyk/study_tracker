@@ -1,6 +1,11 @@
+/**
+ * Преобразует ошибки express-validator в ответ 400.
+ * Возвращает первое сообщение и полный список ошибок.
+ */
+
 const { validationResult } = require('express-validator');
 
-// Returns 400 with the first validation message if express-validator found errors.
+// Возвращает 400 с первым сообщением валидации, если express-validator нашёл ошибки.
 const validate = (req, res, next) => {
   const errors = validationResult(req);
   if (errors.isEmpty()) return next();

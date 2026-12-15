@@ -1,3 +1,10 @@
+// Состояние календаря задач.
+
+// Основные части:
+// - load загружает задачи из API; CRUD-методы делегируют в ApiService.
+// - selectDate и showMonth управляют выбором дня и видимым месяцем.
+// - byDay и selectedTasks подготавливают данные для виджетов календаря.
+
 import 'package:flutter/foundation.dart';
 
 import '../models/task.dart';
@@ -26,7 +33,7 @@ class CalendarProvider extends ChangeNotifier {
   List<Task> get selectedTasks =>
       _tasks.where((task) => _isSameDay(task.dueDate, _selectedDate)).toList();
 
-  /// Tasks grouped by day, used by the month grid.
+  /// Задачи, сгруппированные по дням, для сетки месяца.
   Map<DateTime, List<Task>> get byDay {
     final map = <DateTime, List<Task>>{};
     for (final task in _tasks) {
@@ -40,8 +47,8 @@ class CalendarProvider extends ChangeNotifier {
       a.year == b.year && a.month == b.month && a.day == b.day;
 
   Future<void> load() async {
-    // Only the latest request may update state: switching months quickly must
-    // not leave the grid showing data for a month the user already left.
+    // Состояние обновляет только последний запрос: при быстром переключении месяцев
+    // сетка не должна показывать данные месяца, который пользователь уже покинул.
     final requestId = ++_requestId;
     _loading = true;
     _error = null;
@@ -132,7 +139,7 @@ class CalendarProvider extends ChangeNotifier {
   }
 
   Future<void> toggleTask(Task task) async {
-    // Optimistic update keeps the checkbox responsive.
+    // Оптимистичное обновление сохраняет отзывчивость чекбокса.
     final optimistic = task.copyWith(completed: !task.completed);
     _replace(optimistic);
     notifyListeners();

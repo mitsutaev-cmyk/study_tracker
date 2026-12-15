@@ -1,7 +1,14 @@
+// Опции кастомизации профиля и helpers.
+
+// Основные части:
+// - avatarOptions, accentColorOptions и themeModeOptions задают доступный выбор.
+// - isImageAvatar отличает emoji от загруженного изображения.
+// - seedColorFromHex и themeModeFromString превращают строки из БД в тип Dart.
+
 import 'package:flutter/material.dart';
 
-/// Avatars available in the profile editor. Stored as a short string on the
-/// server so no image hosting is needed.
+/// Аватары, доступные в редакторе профиля. Хранятся на сервере короткой строкой,
+/// поэтому не нужен отдельный хостинг изображений.
 const avatarOptions = [
   '🎓',
   '📚',
@@ -46,6 +53,16 @@ Color seedColorFromHex(String? hex) {
 
   final parsed = int.tryParse(value, radix: 16);
   return parsed == null ? fallback : Color(parsed);
+}
+
+/// Emoji-аватары — обычные короткие строки; загруженные — URL или
+/// серверные пути `/uploads/...`.
+bool isImageAvatar(String? avatar) {
+  if (avatar == null || avatar.isEmpty) return false;
+  if (avatar.startsWith('/uploads/')) return true;
+  final uri = Uri.tryParse(avatar);
+  return uri != null &&
+      (uri.scheme == 'http' || uri.scheme == 'https' || uri.scheme == 'data');
 }
 
 ThemeMode themeModeFromString(String? value) => switch (value) {

@@ -1,7 +1,14 @@
+// Точка входа и DI-контейнер приложения.
+
+// Основные части:
+// - main инициализирует Flutter и SharedPreferences, затем запускает приложение.
+// - AppProviders создаёт ApiClient, сервисы и провайдеры один раз на весь сеанс.
+// - initState связывает сервисы и настраивает сброс данных при sign out.
+// - dispose закрывает провайдеры и HTTP-клиент.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import 'app.dart';
 import 'providers/auth_provider.dart';
 import 'providers/calendar_provider.dart';
@@ -18,8 +25,8 @@ Future<void> main() async {
   runApp(AppProviders(prefs: prefs, child: const StudyTrackerApp()));
 }
 
-/// Wires services and providers. Kept as a widget so widget tests can build the
-/// app with mocked [SharedPreferences] without touching the network.
+/// Связывает сервисы и провайдеры. Сделан виджетом, чтобы widget-тесты могли собрать
+/// приложение с подменёнными [SharedPreferences] без обращения к сети.
 class AppProviders extends StatefulWidget {
   final SharedPreferences prefs;
   final Widget child;

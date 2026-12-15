@@ -1,3 +1,10 @@
+// Бизнес-API предметов, занятий, статистики и задач.
+
+// Основные части:
+// - Методы get/create/delete парсят ответы сервера в модели.
+// - Секундомерные методы старт/стоп/отмена работают с активной сессией.
+// - _list и helpers проверяют форму ответа до преобразования.
+
 import '../models/motivation.dart';
 import '../models/statistics.dart';
 import '../models/study_session.dart';
@@ -5,13 +12,13 @@ import '../models/subject.dart';
 import '../models/task.dart';
 import 'api_client.dart';
 
-/// REST calls for everything except auth and AI.
+/// REST-запросы для всего, кроме авторизации и AI.
 class ApiService {
   final ApiClient _client;
 
   ApiService(this._client);
 
-  // ---------------------------------------------------------------- subjects
+  // --------------------------------------------------------------- предметы
 
   Future<List<Subject>> getSubjects() async {
     final data = await _client.get('/subjects');
@@ -37,7 +44,7 @@ class ApiService {
     await _client.delete('/subjects/$id');
   }
 
-  // ---------------------------------------------------------------- sessions
+  // --------------------------------------------------------------- занятия
 
   Future<List<StudySession>> getSessions({int limit = 50}) async {
     final data = await _client.get(
@@ -78,14 +85,14 @@ class ApiService {
     await _client.delete('/sessions/$sessionId');
   }
 
-  // -------------------------------------------------------------- statistics
+  // ------------------------------------------------------------ статистика
 
   Future<Statistics> getStatistics() async {
     final data = await _client.get('/statistics');
     return Statistics.fromJson(_map(data));
   }
 
-  // ------------------------------------------------------------------- tasks
+  // ------------------------------------------------------------------ задачи
 
   Future<List<Task>> getTasks({DateTime? from, DateTime? to}) async {
     final data = await _client.get(
@@ -148,7 +155,7 @@ class ApiService {
     await _client.delete('/tasks/$id');
   }
 
-  // -------------------------------------------------------------- motivation
+  // ------------------------------------------------------------ мотивация
 
   Future<Motivation> getMotivation() async {
     final data = await _client.get('/motivation');

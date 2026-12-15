@@ -1,3 +1,10 @@
+// Календарь задач: месяц, выбор дня и управление задачами.
+
+// Основные части:
+// - _MonthCard рисует сетку месяца с отметками задач.
+// - _openTaskEditor создаёт или редактирует задачу.
+// - _toggle и _delete меняют статус и удаляют задачу через CalendarProvider.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -264,7 +271,7 @@ class _MonthCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final firstDay = DateTime(month.year, month.month, 1);
-    // Monday-first grid: weekday 1..7 -> column 0..6
+    // Сетка с понедельника: день недели 1..7 → столбец 0..6
     final leading = firstDay.weekday - 1;
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
     final totalCells = ((leading + daysInMonth) / 7).ceil() * 7;

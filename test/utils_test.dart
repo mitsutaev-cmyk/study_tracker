@@ -1,3 +1,9 @@
+// Тесты утилит форматирования и опций профиля.
+
+// Основные части:
+// - formatDuration/formatTimer и работа с датами без времени.
+// - themeModeFromString, seedColorFromHex и colorFromHex.
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

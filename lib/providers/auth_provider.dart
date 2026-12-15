@@ -1,3 +1,11 @@
+// Глобальное состояние аккаунта: JWT, профиль, ошибки и флаги загрузки.
+
+// Основные части:
+// - _initialize восстанавливает токен из SharedPreferences и грузит /auth/me.
+// - login и register сохраняют токен и пользователя.
+// - updateProfile, updateEmail и uploadAvatar обновляют сервер и кэш User.
+// - logout и deleteAccount очищают сессию; _clearSession уведомляет onSignedOut.
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,7 +49,7 @@ class AuthProvider extends ChangeNotifier {
     return name.isEmpty ? 'Студент' : name;
   }
 
-  /// Called when the session is dropped (logout or expired token).
+  /// Вызывается при сбросе сессии (выход или истёкший токен).
   VoidCallback? onSignedOut;
 
   void clearError() {
@@ -63,8 +71,8 @@ class AuthProvider extends ChangeNotifier {
     try {
       _user = await _authService.me();
     } on ApiException catch (error) {
-      // Expired/invalid token -> sign out. Network problems are not a reason to
-      // drop a valid session, so the app still opens in that case.
+      // Истёкший/недействительный токен → выход. Сетевые проблемы не являются причиной
+      // сбрасывать действующую сессию, поэтому приложение всё равно открывается.
       if (error.isUnauthorized) {
         await _clearSession();
       }
@@ -110,18 +118,18 @@ class AuthProvider extends ChangeNotifier {
       _user = await _authService.me();
       notifyListeners();
     } on ApiException {
-      // Keep the cached profile; the next successful request will refresh it.
+      // Сохраняем кэшированный профиль; следующий успешный запрос обновит его.
     }
   }
 
-  /// Called after a session changes the coin balance.
+  /// Вызывается после изменения баланса монет.
   void setCoins(int coins) {
     if (_user == null || _user!.coins == coins) return;
     _user = _user!.copyWith(coins: coins);
     notifyListeners();
   }
 
-  /// Saves profile customisation and updates the cached user.
+  /// Сохраняет настройки профиля и обновляет кэшированного пользователя.
   Future<void> updateProfile({
     String? name,
     String? bio,
@@ -139,6 +147,25 @@ class AuthProvider extends ChangeNotifier {
       themeMode: themeMode,
     );
     _user = updated;
+    notifyListeners();
+  }
+
+  /// Меняет email для входа и синхронизирует кэшированный профиль.
+  Future<void> updateEmail(String email, String password) async {
+    _user = await _authService.updateEmail(email, password);
+    notifyListeners();
+  }
+
+  /// Сохраняет новый загруженный аватар и обновляет кэшированный профиль.
+  Future<void> uploadAvatar(String dataUrl) async {
+    _user = await _authService.uploadAvatar(dataUrl);
+    notifyListeners();
+  }
+
+  /// Удаляет аккаунт на сервере и очищает локальную сессию.
+  Future<void> deleteAccount(String password) async {
+    await _authService.deleteAccount(password);
+    await _clearSession();
     notifyListeners();
   }
 
