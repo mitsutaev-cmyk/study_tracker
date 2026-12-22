@@ -18,22 +18,37 @@ import 'services/ai_service.dart';
 import 'services/api_client.dart';
 import 'services/api_service.dart';
 import 'services/auth_service.dart';
+import 'services/notification_service.dart';
+
+const notificationsEnabledKey = 'notifications_enabled';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  runApp(AppProviders(prefs: prefs, child: const StudyTrackerApp()));
+  final notifications = NotificationService();
+  await notifications.initialize(
+    enabled: prefs.getBool(notificationsEnabledKey) ?? true,
+  );
+  runApp(
+    AppProviders(
+      prefs: prefs,
+      notifications: notifications,
+      child: const StudyTrackerApp(),
+    ),
+  );
 }
 
 /// Связывает сервисы и провайдеры. Сделан виджетом, чтобы widget-тесты могли собрать
 /// приложение с подменёнными [SharedPreferences] без обращения к сети.
 class AppProviders extends StatefulWidget {
   final SharedPreferences prefs;
+  final NotificationService? notifications;
   final Widget child;
 
   const AppProviders({
     super.key,
     required this.prefs,
+    this.notifications,
     required this.child,
   });
 
@@ -60,7 +75,10 @@ class _AppProvidersState extends State<AppProviders> {
     _aiService = AIService(_apiClient);
     _authProvider = AuthProvider(_authService, widget.prefs, _apiClient);
     _studyProvider = StudyProvider(_apiService);
-    _calendarProvider = CalendarProvider(_apiService);
+    _calendarProvider = CalendarProvider(
+      _apiService,
+      notifications: widget.notifications,
+    );
     _motivationProvider = MotivationProvider(_apiService);
     _authProvider.onSignedOut = () {
       _studyProvider.reset();
@@ -93,6 +111,8 @@ class _AppProvidersState extends State<AppProviders> {
         ChangeNotifierProvider<MotivationProvider>.value(
           value: _motivationProvider,
         ),
+        Provider<NotificationService?>.value(value: widget.notifications),
+        Provider<SharedPreferences>.value(value: widget.prefs),
       ],
       child: widget.child,
     );

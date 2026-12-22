@@ -10,11 +10,15 @@ import 'package:flutter/foundation.dart';
 import '../models/task.dart';
 import '../services/api_client.dart';
 import '../services/api_service.dart';
+import '../services/notification_service.dart';
 
 class CalendarProvider extends ChangeNotifier {
   final ApiService _api;
+  final NotificationService? _notifications;
 
-  CalendarProvider(this._api);
+  CalendarProvider(this._api, {NotificationService? notifications})
+      // ignore: prefer_initializing_formals
+      : _notifications = notifications;
 
   List<Task> _tasks = [];
   DateTime _visibleMonth = DateTime(DateTime.now().year, DateTime.now().month);
@@ -60,6 +64,7 @@ class CalendarProvider extends ChangeNotifier {
       final tasks = await _api.getTasks(from: first, to: last);
       if (requestId != _requestId) return;
       _tasks = tasks;
+      await _notifications?.syncTasks(tasks);
     } on ApiException catch (error) {
       if (requestId != _requestId) return;
       _error = error.message;
@@ -119,6 +124,7 @@ class CalendarProvider extends ChangeNotifier {
     );
     _insert(task);
     _selectedDate = dateOnly(dueDate);
+    await _notifications?.scheduleTaskReminder(task);
     notifyListeners();
   }
 
@@ -135,6 +141,11 @@ class CalendarProvider extends ChangeNotifier {
       dueDate: dueDate,
     );
     _replace(updated);
+    if (updated.completed) {
+      await _notifications?.cancelTaskReminder(updated.id);
+    } else {
+      await _notifications?.scheduleTaskReminder(updated);
+    }
     notifyListeners();
   }
 
@@ -147,6 +158,11 @@ class CalendarProvider extends ChangeNotifier {
     try {
       final updated = await _api.updateTask(task.id, completed: !task.completed);
       _replace(updated);
+      if (updated.completed) {
+        await _notifications?.cancelTaskReminder(updated.id);
+      } else {
+        await _notifications?.scheduleTaskReminder(updated);
+      }
     } on ApiException {
       _replace(task);
       rethrow;
@@ -158,6 +174,7 @@ class CalendarProvider extends ChangeNotifier {
   Future<void> deleteTask(Task task) async {
     await _api.deleteTask(task.id);
     _tasks = _tasks.where((item) => item.id != task.id).toList();
+    await _notifications?.cancelTaskReminder(task.id);
     notifyListeners();
   }
 

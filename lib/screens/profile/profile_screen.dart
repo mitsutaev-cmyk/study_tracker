@@ -11,10 +11,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/motivation.dart';
 import '../../models/user.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/calendar_provider.dart';
 import '../../providers/motivation_provider.dart';
 import '../../services/api_client.dart';
 import '../../utils/profile_options.dart';
@@ -23,6 +25,8 @@ import '../../widgets/change_password_dialog.dart';
 import '../../widgets/common.dart';
 import '../../widgets/delete_account_dialog.dart';
 import '../../widgets/user_avatar.dart';
+import '../../main.dart';
+import '../../services/notification_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool embedded;
@@ -52,11 +56,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _error;
   String? _avatarError;
   String? _accountError;
+  bool _notificationsEnabled = true;
 
   @override
   void initState() {
     super.initState();
     _auth = context.read<AuthProvider>();
+    _notificationsEnabled =
+        context.read<SharedPreferences>().getBool(notificationsEnabledKey) ??
+        true;
     _fillFromUser();
     _auth.addListener(_onAuthChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -167,6 +175,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SnackBar(content: Text('Пароль изменён')),
       );
     }
+  }
+
+  Future<void> _toggleNotifications(bool value) async {
+    final notifications = context.read<NotificationService?>();
+    final prefs = context.read<SharedPreferences>();
+    final calendar = context.read<CalendarProvider?>();
+
+    setState(() => _notificationsEnabled = value);
+    await prefs.setBool(notificationsEnabledKey, value);
+    if (notifications == null) return;
+
+    if (value) {
+      final granted = await notifications.requestPermissions();
+      if (!granted && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Разрешите уведомления в настройках системы'),
+          ),
+        );
+      }
+    }
+    await notifications.setEnabled(value, tasks: calendar?.tasks ?? const []);
   }
 
   Future<void> _changeEmail() async {
@@ -571,6 +601,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             title: 'Аккаунт',
             child: Column(
               children: [
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.notifications_outlined),
+                  title: const Text('Напоминания о задачах'),
+                  subtitle: const Text('Локальное уведомление в 09:00 в день срока'),
+                  value: _notificationsEnabled,
+                  onChanged: _toggleNotifications,
+                ),
+                const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.mail_outline),
