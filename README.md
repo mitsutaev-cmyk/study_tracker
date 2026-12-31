@@ -22,6 +22,9 @@
   перезапуск приложения, его можно завершить или отменить.
 - Календарь задач: планирование по дням, отметка выполнения, редактирование
   и удаление.
+- Локальные уведомления о незавершённых задачах на 09:00 в день срока
+  (Android/iOS) с переключателем в профиле.
+- Сборка Windows-приложения (`.exe`) через `build_windows_exe.cmd`.
 - Статистика: всего / сегодня / за 7 дней, график по дням, разбивка
   по предметам и AI-разбор.
 - Мотивация: серия дней, лучшая серия, дневная цель, уровень и 12 достижений
@@ -36,14 +39,17 @@
   без замечаний, все тесты проходят, web-сборка успешна.
 - Бэкенд запускается, новые ручки аккаунта зарегистрированы и защищены JWT
   (без токена возвращают `401`).
-- **PostgreSQL в текущем окружении не установлен/не запущен**: при старте
-  бэкенд пишет `DB connection failed: ECONNREFUSED`. API отвечает на
-  `/api/health`, но все операции с данными (вход, профиль, занятия) не
-  не работают до запуска БД и применения `backend/schema.sql`.
-- `backend/.env` уже находится в git; изменить это можно отдельной операцией
-  `git rm --cached backend/.env` (секреты в истории при этом останутся).
-- `backend/package-lock.json` не добавлен в git — это обычный генерируемый
-  файл, его можно закоммить по желанию.
+- **PostgreSQL установлен и настроен локально**: версия 16.16, бинарники в
+  `C:\Users\Hakurai\pgsql`, данные в `C:\Users\Hakurai\pgdata`, порт `5432`.
+  Суперпользователь: `postgres` / пароль `postgres`, база `study_tracker`
+  создана, `schema.sql` применён. Автозапуск после перезагрузки настроен
+  через папку автозагрузки Windows (`study_tracker_postgres.cmd`).
+- **Создан тестовый аккаунт с демо-данными**:
+  - Email: `test@example.com`
+  - Пароль: `123456`
+  На экране входа есть карточка «Тестовый аккаунт» с кнопкой быстрого входа.
+- `backend/.env` исключён из git-индекса и находится в `.gitignore`; после
+  клонирования репозитория создайте его из `backend/.env.example`.
 
 ### Перезапуск бэкенда (Windows PowerShell)
 
@@ -63,6 +69,60 @@ npm start       # без автоперезапуска
 ```
 
 Проверка: `http://localhost:5000/api/health` → `{"status":"ok"}`.
+
+## База данных и тестовый аккаунт
+
+### Быстрый способ (без psql)
+
+Нужен запущенный PostgreSQL и настроенный `backend/.env` (см. `.env.example`):
+
+```powershell
+cd backend
+npm install
+npm run db:setup   # создаёт БД study_tracker, применяет schema.sql и создаёт test@example.com / 123456
+```
+
+Полезные команды в `backend/`:
+- `npm run db:setup` — создать базу (если нет), таблицы, индексы и тестовый аккаунт с демо-данными;
+- `npm run db:setup -- --no-demo` — то же самое, но тестовый аккаунт будет пустым (без предметов/задач);
+- `npm run db:seed` — повторно создать тестовый аккаунт в существующей базе и сбросить его пароль на `123456`.
+
+Email и пароль тестового аккаунта можно переопределить переменными `TEST_USER_EMAIL` и
+`TEST_USER_PASSWORD` в `.env` (по умолчанию `test@example.com` и `123456`).
+
+### Через SQL-файлы (psql, pgAdmin, DBeaver)
+
+Сначала создайте базу `study_tracker` (в psql или SQL-редакторе: `CREATE DATABASE study_tracker;`), затем:
+
+```powershell
+psql -U postgres -h localhost -d study_tracker -f backend/schema.sql
+psql -U postgres -h localhost -d study_tracker -f backend/seed.sql
+```
+
+Оба файла написаны в UTF-8 (`SET client_encoding = 'UTF8';` внутри) и идемпотентны:
+повторное выполнение не дублирует таблицы и демо-записи. `seed.sql` содержит
+bcrypt-хеш пароля `123456`, поэтому выполняется без Node.js.
+
+### Через Docker (если PostgreSQL не установлен)
+
+```powershell
+docker compose up -d
+```
+
+Контейнер `postgres:16-alpine` поднимается на порту `5432` с пользователем/паролем
+`postgres`/`postgres`, базой `study_tracker` и автоматически выполняет `schema.sql` и `seed.sql`
+при первом запуске.
+
+### Автозапуск и ручной старт БД на этом ПК
+
+PostgreSQL установлен портативно в `C:\Users\Hakurai\pgsql` (данные в `C:\Users\Hakurai\pgdata`).
+При входе пользователя Windows он стартует автоматически скриптом
+`study_tracker_postgres.cmd` из папки автозагрузки (удаление этого файла отключает автозапуск).
+Чтобы запустить БД вручную и убедиться, что тестовый аккаунт на месте, выполните в корне проекта:
+
+```powershell
+.\start_database.cmd
+```
 
 ## Структура проекта
 
@@ -93,6 +153,7 @@ lib/
     auth_service.dart         запросы /auth: login/register/profile/email/avatar/delete
     api_service.dart          предметы, занятия, задачи, статистика
     ai_service.dart           вызовы AI-эндпоинтов, разбор JSON
+    notification_service.dart локальные напоминания о задачах (flutter_local_notifications)
   screens/
     auth/                     вход и регистрация
     home/                     каркас приложения, drawer, дашборд, аватар
@@ -127,6 +188,12 @@ backend/
   src/routes/ai.js            AI-эндпоинты и мапинг ошибок OpenAI
   src/services/aiService.js   ленивый OpenAI-клиент и парсинг ответов
   schema.sql                  таблицы и миграции профиля
+  seed.sql                    SQL-сид тестового аккаунта и демо-данных
+  scripts/setup_database.js   npm run db:setup: создание БД, схемы и тестового аккаунта
+  scripts/seed_test_account.js npm run db:seed: создание/сброс тестового аккаунта
+docker-compose.yml            запуск PostgreSQL 16 в Docker с авто-миграцией и сидом
+build_windows_exe.cmd         сборка Windows-приложения в build/windows/x64/runner/Release
+start_database.cmd            запуск локального PostgreSQL и проверка/сид тестового аккаунта
 test/
   account_test.dart           типы аватара, URL загрузок, диалоги email/удаления
   models_test.dart            парсинг моделей и copyWith
@@ -136,50 +203,60 @@ test/
 
 ## Запуск бэкенда
 
-Требования: Node.js 18+, PostgreSQL 14+.
+Требования: Node.js 18+, PostgreSQL 14+ (или Docker).
 
-1. Создайте базу данных:
-
-   ```sql
-   CREATE DATABASE study_tracker;
-   ```
-
-2. Примените схему:
-
-   ```bash
-   psql -U postgres -d study_tracker -f backend/schema.sql
-   ```
-
-   Файл идемпотентен: повторный запуск добавит новые таблицы и колонки
-   профиля без потери данных. В том числе колонка `avatar` расширяется
-   до `VARCHAR(512)` — это обязательно для загруженных фото, иначе
-   путь `/uploads/...` не поместится в старое поле на 16 символов.
-
-3. Настройте окружение:
+1. Настройте окружение (на этом ПК `backend/.env` уже настроен):
 
    ```bash
    cp backend/.env.example backend/.env
    ```
 
-   Заполните `DB_*`, `JWT_SECRET` (длинная случайная строка) и, если нужны
-   AI-функции, `OPENAI_API_KEY`.
+   Укажите `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_NAME`, `DB_PORT`, `JWT_SECRET`
+   (длинная случайная строка) и, если нужны AI-функции, `OPENAI_API_KEY`.
 
-4. Установите зависимости и запустите сервер:
+2. Инициализируйте базу и тестовый аккаунт:
 
    ```bash
    cd backend
    npm install
-   npm run dev   # или npm start
+   npm run db:setup
+   ```
+
+   Команда сама создаст базу `study_tracker` (если её нет), применит `schema.sql`
+   и создаст `test@example.com` / `123456`. Файл `schema.sql` идемпотентен:
+   повторный запуск добавит новые таблицы и колонки без потери данных (включая
+   `avatar VARCHAR(512)` для путей `/uploads/...`).
+
+3. Запустите сервер:
+
+   ```bash
+   npm run dev   # с автоперезапуском (nodemon), или npm start
    ```
 
    Сервер слушает `0.0.0.0:5000`, health-check: `GET /api/health`.
+   Без работающей базы сервер запустится, но вход/регистрация будут возвращать `500`.
 
 ## Запуск приложения
+
+Для работы входа, профиля, задач и статистики сначала должен быть запущен бэкенд
+(`npm start` в папке `backend`), а PostgreSQL — работать на порту `5432`.
 
 ```bash
 flutter pub get
 flutter run
 ```
+
+### Запуск как Windows-приложения (`.exe`)
+
+Потребуется Visual Studio Build Tools с компонентами C++ и ATL:
+
+```powershell
+.\build_windows_exe.cmd
+```
+
+Готовый файл: `build\windows\x64\runner\Release\flutter_app.exe`.
+Запускать и копировать на другой ПК нужно вместе со всей папкой `Release`
+(рядом с `.exe` лежат DLL и папка `data`), при запущенном бэкенде на `localhost:5000`.
 
 Адрес API выбирается в `lib/config/api_config.dart`:
 

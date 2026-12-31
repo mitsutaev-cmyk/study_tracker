@@ -1,5 +1,10 @@
--- Схема базы данных Study Tracker
--- Использование: psql -U postgres -d study_tracker -f schema.sql
+-- Схема базы данных Study Tracker (PostgreSQL 14+).
+-- Перед применением создайте базу: CREATE DATABASE study_tracker;
+-- Применение из терминала: psql -U postgres -h localhost -d study_tracker -f backend/schema.sql
+-- Или автоматически без psql: cd backend && npm run db:setup
+
+-- Гарантируем чтение русских строк в UTF-8 при запуске psql на Windows.
+SET client_encoding = 'UTF8';
 
 CREATE TABLE IF NOT EXISTS users (
   id          SERIAL PRIMARY KEY,

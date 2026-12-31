@@ -1,0 +1,29 @@
+# Локальная база PostgreSQL для Study Tracker (если не ставить PostgreSQL на Windows напрямую).
+# Запуск: docker compose up -d
+# При первом старте автоматически выполняются schema.sql и seed.sql
+# (создаются таблицы и тестовый аккаунт test@example.com / 123456).
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: study_tracker_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: study_tracker
+      TZ: Europe/Moscow
+    ports:
+      - "5432:5432"
+    volumes:
+      - study_tracker_pgdata:/var/lib/postgresql/data
+      - ./backend/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./backend/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d study_tracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  study_tracker_pgdata:
